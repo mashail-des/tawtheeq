@@ -1,4 +1,4 @@
-const C='tw-v3';
+const C='tw-v4';
 const F=['./','./index.html','./app.css','./app.js','./config.js','./s.html','./data.js','./moe-logo.svg','./mark.svg','./icon512.png','./apple-touch-icon.png','./manifest.json','./icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();
   e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(f=>c.add(f).catch(()=>{})))))});

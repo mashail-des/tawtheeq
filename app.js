@@ -1,4 +1,4 @@
-/* توثيق · شواهد الأداء — نسخة تجريبية */
+/* توثيق · شواهد الأداء */
 'use strict';
 const D = window.DATA, A = document.getElementById('app');
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -30,7 +30,7 @@ let S = null;
 const blank = () => ({ v:1, code:'', profile:{name:'',school:'',dept:'',principal:'',cycle:'g',job:'',kind:''},
   goals:[], elements:[], comps:{}, inits:[], programs:[] });
 function load(){ try{ S = JSON.parse(localStorage.getItem('tw_state')) || blank(); }catch(e){ S = blank(); }
-  if(!S.profile) S = blank(); if(!S.comps) S.comps={}; if(!S.inits) S.inits=[]; if(!S.programs) S.programs=[]; }
+  if(!S.profile) S = blank(); if(S.profile.kind) S.profile.cycle=cycleOf(S.profile.kind); if(!S.comps) S.comps={}; if(!S.inits) S.inits=[]; if(!S.programs) S.programs=[]; }
 function save(){ try{ localStorage.setItem('tw_state', JSON.stringify(S)); }
   catch(e){ toast('ما قدر يحفظ. مساحة الجوال ممتلئة — احذفي بعض الشواهد القديمة.',1); } }
 
@@ -46,6 +46,7 @@ function validCode(raw){
   if(chk(m[1]) !== m[2]) return null;
   return 'TW-'+m[1]+'-'+m[2];
 }
+const cycleOf = k => k==='admin' ? 'g' : 'h';
 const DEMO = { 'TW-1001-2B':'teacher', 'TW-2001-65':'admin' };
 
 
@@ -111,7 +112,7 @@ function route(){
   if(!S.code){ return draw(scActivate()); }
   if(!S.profile.name || !S.profile.kind){ return draw(scProfile()); }
   const f = ({ home:scHome, goals:scGoals, pick:scPick, task:scTask, goal:scGoal, el:scEl,
-    comps:scComps, comp:scComp, ev:scEv, addev:scAddEv, inits:scInits, weeks:scWeeks,
+    comps:scComps, comp:scComp, gev:scGev, gevo:scGevo, cev:scCev, cevo:scCevo, ibank:scIbank, ev:scEv, addev:scAddEv, inits:scInits, weeks:scWeeks,
     reports:scReports, prog:scProg, progs:scProgs, profile:scProfile, settings:scSettings,
     surveys:scSurveys, survey:scSurvey })[CUR.s] || scHome;
   draw(f());
@@ -125,51 +126,30 @@ function head(t,sub,back,act){
 
 /* ============ الشاشات ============ */
 function scActivate(){
-  return `<div class="hd" style="display:block;text-align:center;padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:24px">
-    <img src="mark.svg" alt="" style="width:76px;height:76px;display:block;margin:0 auto 10px;border-radius:18px">
-    <div style="font-size:33px;font-weight:700;line-height:1.1">توثيق</div>
-    <div class="sub" style="font-size:15px;margin-top:4px">شواهد الأداء الوظيفي</div></div>
-  <div class="wrap">
-    <div class="card"><h2>النسخة التجريبية · مجاناً</h2>
-      <p class="mut sm">تدخلين على عنصرك أو هدفك، تصوّرين الشاهد، ويطلع لك ملف جاهز ترفعينه في فارس.</p>
-      <div class="sm" style="margin-top:8px">
-        ✓ أهدافك وجداراتك في مكان واحد<br>
-        ✓ شواهد بالتصوير مباشرة من الجوال<br>
-        ✓ تقرير لكل هدف وتقرير نهائي بترويسة الوزارة<br>
-        ✓ خطة أسابيع للمعلمة · ومبادرات مقترحة<br>
-        ✓ الصور تبقى في جوالك، ما ترفع لأي خادم</div>
-    </div>
-    <div class="card">
-      <label>رمز التفعيل</label>
-      <input id="code" placeholder="TW-0000-XX" style="text-align:center;letter-spacing:2px;font-size:20px" autocapitalize="characters">
+  return `<div class="login">
+    <img class="lmark" src="mark.svg" alt="">
+    <div class="lname">توثيق</div>
+    <div class="lsub">شواهد الأداء الوظيفي</div>
+    <div class="lbox">
+      <label for="code">رمز التفعيل</label>
+      <input id="code" placeholder="TW-0000-XX" dir="ltr" autocapitalize="characters">
       <button class="btn" id="btnAct">تفعيل</button>
-      <p class="mut sm" style="text-align:center;margin:0">ما عندك رمز؟ اطلبيه من مشاعل.</p>
-    </div>
-    <div class="note"><b>حسابان تجريبيان</b>
-      معلمة: <b style="display:inline">TW-1001-2B</b><br>إدارية: <b style="display:inline">TW-2001-65</b><br>
-      كل واحد يفتح ملفاً معبّأً كمثال، وتقدرين تمسحينه من الإعدادات وتبدئين من جديد.</div>
-  </div>`;
+    </div></div>`;
 }
 
 function scProfile(){
   const p = S.profile, first = !p.name;
-  return head('بياناتك', first?'تظهر في ترويسة التقرير':'', first?false:'home') + `<div class="wrap">
+  return head('بياناتك', 'تظهر في ترويسة تقاريرِك', first?false:'settings') + `<div class="wrap">
   <div class="card">
-    <div class="fld"><label>الاسم كما يُكتب في التقرير</label><input id="p_name" value="${esc(p.name)}" placeholder="مثال: مشاعل اللحيدان"></div>
-    <div class="fld"><label>المدرسة</label><input id="p_school" value="${esc(p.school)}" placeholder="الابتدائية السادسة عشر"></div>
-    <div class="fld"><label>إدارة التعليم</label><input id="p_dept" value="${esc(p.dept)}" placeholder="إدارة تعليم منطقة حائل"></div>
+    <div class="fld"><label>الاسم كما يُكتب في التقرير</label><input id="p_name" value="${esc(p.name)}" placeholder="اسمك الكامل"></div>
+    <div class="fld"><label>المدرسة</label><input id="p_school" value="${esc(p.school)}" placeholder="اسم المدرسة"></div>
+    <div class="fld"><label>إدارة التعليم</label><input id="p_dept" value="${esc(p.dept)}" placeholder="إدارة التعليم بمنطقة …"></div>
     <div class="fld"><label>اسم المديرة للتوقيع</label><input id="p_prin" value="${esc(p.principal)}" placeholder="اسم مديرة المدرسة"></div>
   </div>
-  <div class="card"><label>دورة الأداء</label>
-    <div class="chips" id="cy">
-      <button class="chip ${p.cycle==='g'?'on':''}" data-cy="g">ميلادية (الإدارية)</button>
-      <button class="chip ${p.cycle==='h'?'on':''}" data-cy="h">هجرية (المعلمة)</button>
-    </div>
-    <label>وظيفتك</label>
+  <div class="card"><label>وظيفتك</label>
+    <p class="mut sm">اختيارك لوظيفتك يساعد التطبيق يجهّز لك ما يناسبها.</p>
     <div class="chips" id="jb">${D.jobs.map(j=>`<button class="chip ${p.job===j.id?'on':''}" data-job="${j.id}">${esc(j.name)}</button>`).join('')}</div>
-    <p class="mut sm" id="jbn">${p.job?esc((D.jobs.find(j=>j.id===p.job)||{}).note):'اختاري وظيفتك عشان يعرف وش يعرض لك.'}</p>
   </div>
-  <div class="note">بياناتك والصور محفوظة في جوالك وحده.</div>
   <button class="btn" id="btnSave">${first?'ابدئي':'حفظ'}</button></div>`;
 }
 
@@ -186,8 +166,10 @@ function scHome(){
       ${w!==100 && S.goals.length?`<div class="note"><b>${w<100?'ناقص '+(100-w)+'٪':'زايد '+(w-100)+'٪'}</b>مجموع أوزان الأهداف لازم يكون 100٪ بالضبط.</div>`:''}
       ${(S.goals.length>0&&S.goals.length<4)?`<div class="note"><b>الأهداف من 4 إلى 6</b>عندك ${S.goals.length}. أقل شي أربعة.</div>`:''}
       <div class="card p0">
-        ${rowBtn('goals','الأهداف وشواهدها',`${done} من ${S.goals.length} فيها شواهد`,S.goals.length?`${w}٪`:'ابدئي')}
-        ${rowBtn('comps','الجدارات السلوكية',`4 جدارات · أوزان ثابتة`,`${cdone}/4`)}
+        ${rowBtn('goals','الأهداف','صياغة أهدافك وأوزانها',S.goals.length?`${w}٪`:'ابدئي')}
+        ${rowBtn('gev','شواهد الأهداف',`${done} من ${S.goals.length} فيها شواهد`,'')}
+        ${rowBtn('comps','الجدارات السلوكية','المستوى والموقف لكل جدارة','')}
+        ${rowBtn('cev','شواهد الجدارات',`${cdone} من 4 فيها شواهد`,'')}
         ${rowBtn('inits','المبادرات','تُضاف لمنجزاتك لا لأهدافك',String(S.inits.filter(i=>i.on).length||''))}
         ${rowBtn('progs','تقارير البرامج','تقرير بـ16 عنصراً + قياس قبلي وبعدي',String(S.programs.length||''))}
         ${rowBtn('surveys','الاستبانات','اسألي الطالبات وخذي الرقم بشاهده',API()?'':'غير مربوط')}
@@ -205,7 +187,7 @@ function scHome(){
       <div><b>${els.reduce((a,e)=>a+evCount(e.ev),0)}</b><span>شاهد</span></div></div>
     <div class="pg"><i style="width:${pct(done,els.length)}%"></i></div>
     ${tot!==100?`<div class="note"><b>مجموع الأوزان ${tot}٪</b>لازم 100٪. عدّلي من قائمة العناصر.</div>`:''}
-    ${wk?`<button class="row card p0" data-go="weeks" style="border-radius:14px;border:1px solid var(--bd)">
+    ${wk?`<button class="row card" data-go="weeks" style="border-radius:14px;border:1px solid var(--bd)">
       <div class="t"><b>${esc(wk.label)}</b><span>${esc(wk.job||'أسبوع إجازة')}</span></div><span class="ch">›</span></button>`:''}
     <div class="card p0">
       ${rowBtn('goals','عناصر التقييم وشواهدها',`${done} من ${els.length} فيها شواهد`,'')}
@@ -221,16 +203,20 @@ function rowBtn(g,t,s,pill){ return `<button class="row" data-go="${g}"><div cla
   ${pill?`<span class="pill">${esc(pill)}</span>`:''}<span class="ch">›</span></button>`; }
 
 /* ---- الأهداف (إدارية) / العناصر (معلمة) ---- */
+function dropEmptyGoals(){ const n=S.goals.length;
+  S.goals=S.goals.filter(g=>g.text||g.target||g.weight||evCount(g.ev)); if(S.goals.length!==n) save(); }
 function scGoals(){
   if(kind()==='admin'){
+    dropEmptyGoals();
     const w=goalsWeight();
     return head('الأهداف','مجموع الوزن '+w+'٪ من 100٪') + `<div class="wrap">
       <div class="pg ${w>100?'over':''}"><i style="width:${Math.min(100,w)}%"></i></div>
       ${S.goals.length?`<div class="card p0">${S.goals.map(g=>`
-        <button class="row" data-go="goal/${g.id}"><div class="t"><b>${esc(g.text)}</b>
+        <div class="line"><button class="row" data-go="goal/${g.id}"><div class="t"><b>${esc(g.text||'هدف بدون صيغة')}</b>
           <span>${esc(g.criterion)} · ${esc(g.rate||'بدون معدل')} · المستهدف ${esc(g.target||'—')}</span></div>
-          <span class="pill ${evCount(g.ev)?'ok':'no'}">${g.weight||0}٪ · ${evCount(g.ev)} شاهد</span><span class="ch">›</span></button>`).join('')}</div>`
-      :`<div class="empty"><div class="big">◇</div>ما عندك أهداف.<br>اختاري قسمك ومهامك ونصيغ لك الأهداف.</div>`}
+          <span class="pill">${g.weight||0}٪</span></button>
+          <button class="del" data-gdel="${g.id}" aria-label="حذف الهدف">حذف</button></div>`).join('')}</div>`
+      :`<div class="empty"><div class="big">◇</div>ما عندك أهداف.<br>اختاري أهدافك من بنك الأهداف.</div>`}
       <button class="btn" data-go="pick">+ هدف من بنك الأهداف</button>
       <button class="btn o" id="btnFree">+ هدف أكتبه بنفسي</button></div>`;
   }
@@ -244,31 +230,48 @@ function scGoals(){
     ${kind()!=='teacher'?`<button class="btn" id="btnAddEl">+ عنصر</button>`:''}</div>`;
 }
 
+const BANKNOTE = '<div class="note">بنك الأهداف في تحديث مستمر.</div>';
 function scPick(){
-  return head('اختاري القسم','ثم المهمة، ونقترح لك صيغة الهدف','goals') + `<div class="wrap"><div class="card p0">
+  return head('بنك الأهداف','اختاري القسم ثم المهمة','goals') + `<div class="wrap"><div class="card p0">
     ${D.sections.map((s,i)=>`<button class="row" data-go="task/${i}"><div class="t"><b>${esc(s.n)}</b>
       <span>${s.tasks.length} مهمة</span></div><span class="ch">›</span></button>`).join('')}</div>
-    <button class="btn o" id="btnFree">+ مهمة ما هي بالقائمة</button></div>`;
+    <button class="btn o" id="btnFree">مهام أخرى</button>${BANKNOTE}</div>`;
 }
 function scTask(){
   const s = D.sections[+CUR.p]; if(!s) return scPick();
   const ti = CUR.q!=='' ? +CUR.q : null;
-  if(ti===null) return head(s.n,'اختاري مهمتك','pick') + `<div class="wrap"><div class="card p0">
+  if(ti===null) return head(s.n,'اختاري أهدافك','pick') + `<div class="wrap"><div class="card p0">
     ${s.tasks.map((t,j)=>`<button class="row" data-go="task/${CUR.p}/${j}"><div class="t"><b>${esc(t.n)}</b>
-      <span>${t.g.length} هدف مقترح</span></div><span class="ch">›</span></button>`).join('')}</div></div>`;
+      <span>${t.g.length} هدف مقترح</span></div><span class="ch">›</span></button>`).join('')}</div>${BANKNOTE}</div>`;
   const t = s.tasks[ti];
-  return head(t.n,'اختاري الصيغة','task/'+CUR.p) + `<div class="wrap"><div class="card p0">
+  return head(t.n,'اختاري الصيغة، وتقدرين تعدّلينها','task/'+CUR.p) + `<div class="wrap"><div class="card p0">
     ${t.g.map((g,x)=>`<button class="row" data-add="${CUR.p}|${ti}|${x}"><div class="t"><b>${esc(g[0])}</b>
       <span>معيار القياس: ${esc(g[1])}</span></div><span class="ch">+</span></button>`).join('')}</div>
-    <div class="note">المستهدف والوزن تكتبينهما أنت بعد الاختيار.</div></div>`;
+    <div class="note">بعد الاختيار عدّلي الصيغة كما تبين، واكتبي المستهدف والوزن.</div>${BANKNOTE}</div>`;
 }
+
+/* ---- المقترحات المرتبطة ---- */
+function taskOf(g){ if(g.task) return g.task;
+  for(const s of D.sections) for(const t of s.tasks) if(t.g.some(x=>x[0]===g.text)) return t.n;
+  return ''; }
+const linkOf = n => D.links[n];
+function initByTitle(t){ for(const n in D.links) if(D.links[n].i.t===t) return Object.assign({task:n},D.links[n].i); return null; }
+function hasInit(t){ return S.inits.some(i=>i.t===t) }
+function surveyBtn(task){ const l=linkOf(task); if(!l) return '';
+  return `<div class="sug"><span class="mut sm">استبانة مقترحة</span><b>${esc(l.s.q)}</b>
+    <button class="btn g sm" data-svsug="${esc(task)}">استخدمي الاستبانة</button></div>`; }
+function related(task){ const l=linkOf(task); if(!l) return '';
+  return `<div class="card"><h2>مقترحات لنفس المهمة</h2>
+    <div class="sug"><span class="mut sm">مبادرة مقترحة</span><b>${esc(l.i.t)}</b><p class="mut sm">${esc(l.i.d)}</p>
+    ${hasInit(l.i.t)?'<span class="pill ok">مضافة لمبادراتك</span>':`<button class="btn g sm" data-initadd="${esc(l.i.t)}">أضيفيها لمبادراتي</button>`}</div>
+    ${surveyBtn(task)}</div>`; }
 
 function scGoal(){
   const g = S.goals.find(x=>x.id===CUR.p); if(!g) return scGoals();
   const left = 100 - goalsWeight() + (+g.weight||0);
   return head('الهدف','الوزن المتاح '+left+'٪','goals') + `<div class="wrap">
   <div class="card">
-    <div class="fld"><label>صيغة الهدف</label><textarea id="g_text">${esc(g.text)}</textarea></div>
+    <div class="fld"><label>صيغة الهدف</label><textarea id="g_text" placeholder="اكتبي هدفك">${esc(g.text)}</textarea></div>
     <div class="fld"><label>معيار القياس</label><select id="g_crit">
       ${D.criteria.map(c=>`<option ${c===g.criterion?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     <div class="two"><div class="fld"><label>المعدل الزمني</label><select id="g_rate">
@@ -276,11 +279,25 @@ function scGoal(){
       <div class="fld"><label>الناتج المستهدف</label><input id="g_target" inputmode="numeric" value="${esc(g.target)}" placeholder="اكتبيه"></div></div>
     <div class="two"><div class="fld"><label>الوزن ٪ (10 إلى 40)</label><input id="g_weight" inputmode="numeric" value="${esc(g.weight)}" placeholder="اكتبيه"></div>
       <div class="fld"><label>المنجز</label><input id="g_done" inputmode="numeric" value="${esc(g.done)}" placeholder="0"></div></div>
-    <div class="fld"><label>أبرز الأرقام والقيمة المضافة</label><textarea id="g_value" placeholder="مثال: انخفض زمن إيجاد المعاملة من 6 دقائق إلى دقيقة.">${esc(g.value)}</textarea></div>
     <button class="btn sm" id="btnGSave">حفظ</button>
   </div>
-  ${evBlock(g.ev,'g:'+g.id)}
+  ${related(taskOf(g))}
   <button class="btn dgr sm" id="btnGDel">حذف الهدف</button></div>`;
+}
+
+/* ---- شواهد الأهداف ---- */
+function scGev(){
+  dropEmptyGoals();
+  return head('شواهد الأهداف','ادخلي على الهدف وأضيفي شواهده') + `<div class="wrap">
+  ${S.goals.length?`<div class="card p0">${S.goals.map(g=>`
+    <button class="row" data-go="gevo/${g.id}"><div class="t"><b>${esc(g.text)}</b></div>
+      <span class="pill ${evCount(g.ev)?'ok':'no'}">${evCount(g.ev)} شاهد</span><span class="ch">›</span></button>`).join('')}</div>`
+  :`<div class="empty"><div class="big">◇</div>أضيفي أهدافك أولاً.</div><button class="btn" data-go="goals">إلى الأهداف</button>`}</div>`;
+}
+function scGevo(){
+  const g = S.goals.find(x=>x.id===CUR.p); if(!g) return scGev();
+  return head('شواهد الهدف','','gev') + `<div class="wrap">
+  <div class="card"><b>${esc(g.text)}</b></div>${evBlock(g.ev,'g:'+g.id)}</div>`;
 }
 
 function scEl(){
@@ -297,32 +314,43 @@ function scEl(){
     <button class="btn dgr sm" id="btnElDel">حذف العنصر</button></div>`:''}</div>`;
 }
 
+function compState(k){ return S.comps[k] || (S.comps[k]={level:4,situation:'',action:'',result:'',ev:[]}); }
 function scComps(){
   return head('الجدارات السلوكية','الأوزان ثابتة · المستوى المطلوب 4') + `<div class="wrap"><div class="card p0">
     ${D.comps.map(c=>{ const st=S.comps[c.k]||{};
       return `<button class="row" data-go="comp/${c.k}"><div class="t"><b>${esc(c.n)}</b>
-      <span>${st.level?'المستوى '+st.level:'ما حددتِ مستوى'} · ${evCount(st.ev)} شاهد</span></div>
-      <span class="pill ${evCount(st.ev)?'ok':'no'}">${c.w}٪</span><span class="ch">›</span></button>`}).join('')}</div>
+      <span>${st.level?'المستوى '+st.level:'ما حددتِ مستوى'}</span></div>
+      <span class="pill">${c.w}٪</span><span class="ch">›</span></button>`}).join('')}</div>
     <div class="note">الجدارة تُوثَّق بموقف حقيقي من عملك: وش صار، وش سويتِ، ووش كانت النتيجة.</div></div>`;
 }
 function scComp(){
   const c = D.comps.find(x=>x.k===CUR.p); if(!c) return scComps();
-  const st = S.comps[c.k] || (S.comps[c.k]={level:4,situation:'',action:'',result:'',ev:[]});
+  const st = compState(c.k);
   return head(c.n, c.w+'٪','comps') + `<div class="wrap">
   <div class="card"><p class="mut sm">${esc(c.d)}</p>
-    <label>مستوى الإتقان الذي تدعمه شواهدك</label>
+    <label>مستوى الإتقان</label>
     <div class="lv" id="lv">${[1,2,3,4,5].map(n=>`<button data-lv="${n}" class="${st.level===n?'on':''}">${n}</button>`).join('')}</div>
-    <div class="sm" style="background:var(--lite);border-radius:10px;padding:10px">${esc(c.L[(st.level||4)-1])}</div>
+    <div class="sm box" id="lvTxt">${esc(c.L[(st.level||4)-1])}</div>
   </div>
   <div class="card">
     <div class="fld"><label>الموقف</label><textarea id="c_sit" placeholder="وش كان الوضع؟">${esc(st.situation)}</textarea></div>
     <div class="fld"><label>ما قمتِ به</label><textarea id="c_act" placeholder="وش سويتِ بالضبط؟">${esc(st.action)}</textarea></div>
     <div class="fld"><label>النتيجة</label><textarea id="c_res" placeholder="وش تغيّر؟ بالأرقام إن أمكن.">${esc(st.result)}</textarea></div>
     <button class="btn sm" id="btnCSave">حفظ</button>
-  </div>
-  <div class="card"><h2 style="font-size:17px">أمثلة شواهد لهذه الجدارة</h2>
-    <div class="chips">${c.ev.map(s=>`<button class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
-  ${evBlock(st.ev,'c:'+c.k)}</div>`;
+  </div></div>`;
+}
+function scCev(){
+  return head('شواهد الجدارات','ادخلي على الجدارة وأضيفي شواهدها') + `<div class="wrap"><div class="card p0">
+    ${D.comps.map(c=>{ const n=evCount((S.comps[c.k]||{}).ev);
+      return `<button class="row" data-go="cevo/${c.k}"><div class="t"><b>${esc(c.n)}</b></div>
+      <span class="pill ${n?'ok':'no'}">${n} شاهد</span><span class="ch">›</span></button>`}).join('')}</div></div>`;
+}
+function scCevo(){
+  const c = D.comps.find(x=>x.k===CUR.p); if(!c) return scCev();
+  return head('شواهد '+c.n,'','cev') + `<div class="wrap">
+  <div class="card"><h2>أمثلة شواهد</h2><p class="mut sm">اضغطي على المثال ليصير عنوان الشاهد.</p>
+    <div class="chips">${c.ev.map(x=>`<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+  ${evBlock(compState(c.k).ev,'c:'+c.k)}</div>`;
 }
 
 /* ---- الشواهد ---- */
@@ -352,10 +380,7 @@ function scAddEv(){
   return head('شاهد جديد', ownerName(CUR.p), back) + `<div class="wrap">
   <div class="card">
     <div class="fld"><label>عنوان الشاهد</label><input id="v_title" placeholder="مثال: تقرير صيانة شهر نوفمبر"></div>
-    <div class="two"><div class="fld"><label>التاريخ</label><input id="v_date" value="${today()}"></div>
-    <div class="fld"><label>تخطيط الصفحة</label><select id="v_layout">
-      <option value="1">صورة</option><option value="2" selected>صورتان</option><option value="4">4 صور</option></select></div></div>
-    <div class="fld"><label>ملاحظة (اختياري)</label><input id="v_note" placeholder="رقم أو نتيجة تهمك"></div>
+    <div class="fld"><label>التاريخ</label><input id="v_date" value="${today()}"></div>
   </div>
   <div class="card">
     <button class="btn dz" id="btnCam">◉ صوّري الشاهد الآن</button>
@@ -374,27 +399,33 @@ function scEv(){
   const o = ownerOf(CUR.p); if(!o) return scHome();
   const e = (o.ev||[]).find(x=>x.id===CUR.q); if(!e) return scHome();
   return head(e.title||'شاهد', ownerName(CUR.p), backOf(CUR.p)) + `<div class="wrap">
-  <div class="card"><p class="mut sm">${esc(e.date||'')}${e.note?' · '+esc(e.note):''}</p>
-    ${e.url?`<p class="lnk"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></p>`:''}
+  <div class="card"><p class="mut sm">${esc(e.date||'')}</p>
+    ${e.url?`<p class="lnk">${/^https?:/i.test(e.url)?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a>`:esc(e.url)}</p>`:''}
     <div class="th" id="view"></div></div>
   <button class="btn dgr" id="btnEvDel">حذف الشاهد</button></div>`;
 }
 function backOf(p){ const [t,k]=String(p||'').split('~');
-  if(t==='g') return 'goal/'+k; if(t==='e') return 'el/'+k; if(t==='c') return 'comp/'+k; if(t==='i') return 'inits'; return 'home'; }
+  if(t==='g') return 'gevo/'+k; if(t==='e') return 'el/'+k; if(t==='c') return 'cevo/'+k; if(t==='i') return 'inits'; return 'home'; }
 
 /* ---- المبادرات ---- */
 function scInits(){
-  const mine = S.inits;
-  const sug = D.initiatives.filter(x=>!mine.some(m=>m.t===x.t));
-  return head('المبادرات','تُضاف لمنجزاتك لا لأهدافك') + `<div class="wrap">
-  ${mine.map(i=>`<div class="card"><b>${esc(i.t)}</b><p class="mut sm">${esc(i.d)}</p>
-    ${evBlock(i.ev,'i:'+i.id)}</div>`).join('')}
-  <h3>مقترحات</h3>
-  ${sug.map(x=>`<div class="card"><b>${esc(x.t)}</b> <span class="pill">${esc(x.task)}</span>
-    <p class="mut sm" style="margin:6px 0 9px">${esc(x.d)}</p>
-    <button class="btn g sm" data-initadd="${esc(x.t)}">أضيفيها لمنجزاتي</button></div>`).join('')}
+  return head('المبادرات','مبادراتك اللي اخترتيها') + `<div class="wrap">
+  ${S.inits.length?S.inits.map(i=>{ const b=initByTitle(i.t); return `<div class="card"><div class="ihd"><b>${esc(i.t)}</b>
+      <button class="del" data-idel="${i.id}">حذف</button></div><p class="mut sm">${esc(i.d)}</p>
+    ${evBlock(i.ev,'i:'+i.id)}${b?surveyBtn(b.task):''}</div>`}).join('')
+   :`<div class="empty"><div class="big">✦</div>ما اخترتِ مبادرة بعد.</div>`}
+  <button class="btn" data-go="ibank">+ من بنك المبادرات</button>
   <button class="btn o" id="btnInitNew">+ مبادرة من عندي</button>
   <div class="note">نجاح المبادرة يُقاس بإحصائية قبل التنفيذ وبعده، ولكل رقم شاهده.</div></div>`;
+}
+function scIbank(){
+  const mineTasks = S.goals.map(taskOf).filter(Boolean);
+  const all = Object.keys(D.links).sort((a,b)=>(mineTasks.includes(b)?1:0)-(mineTasks.includes(a)?1:0));
+  return head('بنك المبادرات', mineTasks.length?'المرتبطة بأهدافك أولاً':'مبادرات جاهزة حسب المهمة','inits') + `<div class="wrap">
+  ${all.map(n=>{ const x=D.links[n].i; return `<div class="card"><b>${esc(x.t)}</b> <span class="pill">${esc(n)}</span>
+    ${mineTasks.includes(n)?'<span class="pill ok">من أهدافك</span>':''}
+    <p class="mut sm" style="margin:6px 0 9px">${esc(x.d)}</p>
+    ${hasInit(x.t)?'<span class="pill ok">مضافة</span>':`<button class="btn g sm" data-initadd="${esc(x.t)}">أضيفيها لمبادراتي</button>`}</div>`}).join('')}</div>`;
 }
 
 /* ---- تقارير البرامج ---- */
@@ -406,30 +437,70 @@ function scProgs(){
   :`<div class="empty"><div class="big">▤</div>ما عندك تقارير برامج.</div>`}
   <button class="btn" id="btnProgNew">+ تقرير برنامج جديد</button></div>`;
 }
+const SUG = {
+  8:'• رفع وعي الفئة المستهدفة بموضوع البرنامج.\n• تنفيذ أنشطة تطبيقية بمشاركة المستهدفات.\n• توثيق التنفيذ بالصور والشواهد.',
+  13:'• الاستمرار في تنفيذ البرنامج في الفصل القادم.\n• توسيع الفئة المستهدفة.\n• متابعة أثر البرنامج بقياس دوري.'
+};
+const PGROUPS = [['التعريف بالبرنامج',[1,2,3]],['التنفيذ',[6,7,8]],['الشواهد',[9]],['النتائج والأثر',[10,11,12]],['التوصيات والمتابعة',[13,14,15]]];
+function sugFill(p){ for(const i in SUG) if(p['e'+i]===undefined) p['e'+i]=SUG[i]; }
+function progField(p,i){ return `<div class="fld"><label>${i+1}. ${esc(D.reportElements[i])}</label>
+  <textarea id="pe${i}">${esc(p['e'+i]||'')}</textarea>
+  ${SUG[i]?`<div class="mini"><span>نص مقترح، عدّليه كما تبين</span><button data-clr="${i}">احذفي النص</button><button data-sugx="${i}">رجّعي المقترح</button></div>`:''}</div>`; }
 function scProg(){
   const p = S.programs.find(x=>x.id===CUR.p); if(!p) return scProgs();
+  sugFill(p);
   const diff = (+p.post||0)-(+p.pre||0);
   return head('تقرير برنامج','', 'progs', `<button class="act" data-print="prog:${p.id}">طباعة</button>`) + `<div class="wrap">
+  <h3>بيانات البرنامج</h3>
   <div class="card">
     <div class="fld"><label>اسم البرنامج</label><input id="pf0" value="${esc(p.f0)}"></div>
     <div class="two"><div class="fld"><label>الفئة المستهدفة</label><input id="p_aud" value="${esc(p.aud)}"></div>
       <div class="fld"><label>عدد المستفيدات</label><input id="p_count" inputmode="numeric" value="${esc(p.count)}"></div></div>
     <div class="two"><div class="fld"><label>التاريخ</label><input id="p_date" value="${esc(p.date)}"></div>
-      <div class="fld"><label>المكان</label><input id="p_place" value="${esc(p.place)}"></div></div>
+      <div class="fld"><label>المدة</label><input id="p_dur" value="${esc(p.dur)}" placeholder="أسبوع"></div></div>
+    <div class="fld"><label>المكان</label><input id="p_place" value="${esc(p.place)}"></div>
   </div>
+  <h3>القياس القبلي والبعدي · إلزامي</h3>
   <div class="card" style="border-color:var(--amberbd);background:var(--amber)">
-    <b>القياس القبلي والبعدي · إلزامي</b>
-    <div class="fld" style="margin-top:7px"><label>وش تقيسين؟</label><input id="p_what" value="${esc(p.what)}" placeholder="مثال: نسبة معرفة الطالبات بأدوات السلامة"></div>
+    <div class="fld"><label>وش تقيسين؟</label><input id="p_what" value="${esc(p.what)}" placeholder="مثال: نسبة معرفة الطالبات بأدوات السلامة"></div>
     <div class="two"><div class="fld"><label>قبل ٪</label><input id="p_pre" inputmode="numeric" value="${esc(p.pre)}"></div>
       <div class="fld"><label>بعد ٪</label><input id="p_post" inputmode="numeric" value="${esc(p.post)}"></div>
-      <div class="fld"><label>الفرق</label><input value="${diff>0?'+':''}${diff}" readonly></div></div>
+      <div class="fld"><label>الفرق</label><input id="p_diff" value="${diff>0?'+':''}${diff}" readonly dir="ltr"></div></div>
     <p class="sm" style="margin:0">الرقم ما يُقبل بدون شاهده: استبانة أو إحصائية من نور أو حضوري أو حصر موقّع.</p>
   </div>
-  ${D.reportElements.map((t,i)=>(i>0&&(i<4||i>5))?`<div class="card"><label>${esc(t)}</label>
-    <textarea id="pe${i}">${esc(p['e'+i]||'')}</textarea></div>`:'').join('')}
+  ${PGROUPS.map(([t,ids])=>`<h3>${t}</h3><div class="card">
+    ${t==='الشواهد'?`<label>صور التنفيذ (صورتان)</label><div class="th two-th" id="pthumbs"></div>
+      <button class="btn o sm" id="btnPh">+ أرفقي صورة</button><input type="file" id="fph" accept="image/*" multiple class="hide">`:''}
+    ${ids.map(i=>progField(p,i)).join('')}</div>`).join('')}
   <button class="btn" id="btnPSave">حفظ</button>
   <button class="btn o" data-print="prog:${p.id}">معاينة وطباعة</button>
   <button class="btn dgr sm" id="btnPDel">حذف التقرير</button></div>`;
+}
+function collectProg(){
+  const p=S.programs.find(x=>x.id===CUR.p); if(!p || !$('pf0')) return null;
+  p.f0=$('pf0').value.trim();
+  [['aud','p_aud'],['count','p_count'],['date','p_date'],['dur','p_dur'],['place','p_place'],['what','p_what'],['pre','p_pre'],['post','p_post']]
+    .forEach(([k,id])=>p[k]=$(id).value.trim());
+  D.reportElements.forEach((t,i)=>{ const el=$('pe'+i); if(el) p['e'+i]=el.value.trim(); });
+  save(); return p;
+}
+function bindProg(){
+  const p=S.programs.find(x=>x.id===CUR.p); if(!p) return;
+  p.ph=p.ph||[];
+  A.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{ $('pe'+b.dataset.clr).value=''; $('pe'+b.dataset.clr).focus(); collectProg(); });
+  A.querySelectorAll('[data-sugx]').forEach(b=>b.onclick=()=>{ $('pe'+b.dataset.sugx).value=SUG[b.dataset.sugx]; collectProg(); });
+  ['p_pre','p_post'].forEach(id=>$(id).oninput=()=>{ const d=(+$('p_post').value||0)-(+$('p_pre').value||0); $('p_diff').value=(d>0?'+':'')+d; });
+  A.querySelectorAll('input:not([type=file]),textarea').forEach(el=>el.onchange=collectProg);
+  const thumbs=async()=>{ const el=$('pthumbs'); if(!el) return; let h='';
+    for(const k of p.ph){ const d=await IDB.get(k); if(d) h+=`<div class="x"><img src="${d}"><button data-prm="${k}">×</button></div>`; }
+    el.innerHTML=h; $('btnPh').classList.toggle('hide',p.ph.length>=2);
+    el.querySelectorAll('[data-prm]').forEach(b=>b.onclick=()=>{ IDB.del(b.dataset.prm); p.ph=p.ph.filter(k=>k!==b.dataset.prm); save(); thumbs(); }); };
+  $('btnPh').onclick=()=>$('fph').click();
+  $('fph').onchange=async e=>{ const files=[...e.target.files]; e.target.value='';
+    for(const f of files){ if(p.ph.length>=2){ toast('التقرير له صورتان فقط.',1); break; }
+      try{ const d=await shrink(f), k='p_'+uid(); await IDB.put(k,d); p.ph.push(k); save(); }catch(x){ toast('ما قدر يقرأ هذي الصورة.',1); } }
+    thumbs(); };
+  thumbs();
 }
 
 /* ---- خطة الأسابيع ---- */
@@ -471,8 +542,12 @@ function scSurveys(){
   return head('الاستبانات','قياس قبلي وبعدي بشواهده', 'home',
     `<button class="act" id="btnSvNew">+ جديدة</button>`) + `<div class="wrap">
     <div id="svList"><div class="card mut">يحمّل…</div></div>
-    <div class="note">الردود تنحذف بعد شهر من إنشاء الاستبانة. نتيجتك ولقطتها تبقى في تقريرك.</div></div>`;
+    <div class="note">احفظي الملف PDF على جهازك، الردود تنحذف بعد شهر.</div>
+    ${suggestedSurveys()}</div>`;
 }
+function suggestedSurveys(){
+  const tasks=[...new Set(S.goals.map(taskOf).filter(linkOf))];
+  return tasks.length?`<div class="card"><h2>استبانات مقترحة لأهدافك</h2>${tasks.map(surveyBtn).join('')}</div>`:''; }
 function scSurvey(){
   return head('الاستبانة','','surveys') + `<div class="wrap"><div id="svOne"><div class="card mut">يحمّل…</div></div></div>`;
 }
@@ -498,17 +573,49 @@ function scReports(){
 
 /* ---- الإعدادات ---- */
 function scSettings(){
-  return head('الإعدادات','توثيق · نسخة تجريبية 1.0') + `<div class="wrap">
+  return head('الإعدادات','توثيق') + `<div class="wrap">
   <div class="card p0">
     ${rowBtn('profile','بياناتك',S.profile.name+' · '+S.profile.school,'')}
   </div>
-  <div class="card"><b>رمز التفعيل</b><p class="mut sm" style="margin:4px 0 0">${esc(S.code)}</p></div>
-  <div class="card"><b>الربط بملف الجداول</b>
-    <p class="mut sm" style="margin:4px 0 0">${API()?'مربوط ✓ — الرموز والاستبانات تُحفظ في ملف جداول جوجل.':'غير مربوط — التطبيق يشتغل محلياً، والاستبانات معطّلة.'}</p></div>
-  <div class="card"><b>أين تُحفظ بياناتك</b>
-    <p class="mut sm" style="margin:4px 0 0">الصور والنصوص كلها في جوالك. لا تُرفع لأي خادم. لو مسحتِ بيانات المتصفح، تروح معها — صدّري الملف النهائي PDF واحفظيه عندك كل فترة.</p></div>
-  <button class="btn dgr" id="btnReset">امسحي كل البيانات وابدئي من جديد</button>
-  <p class="mut sm" style="text-align:center">توثيق · شواهد الأداء الوظيفي</p></div>`;
+  <div class="card"><b>رمز التفعيل</b><p class="mut sm" style="margin:4px 0 0" dir="ltr">${esc(S.code)}</p></div>
+  <div class="card"><h2>أين تُحفظ بياناتك؟</h2>
+    <p class="mut sm">أهدافك وشواهدك وصورك محفوظة داخل هذا الجوال فقط، ما تُرفع لأي مكان. لو مسحتِ بيانات المتصفح أو غيّرتِ جوالك تروح معه.</p>
+    <p class="mut sm">عشان كذا خذي نسخة احتياطية كل فترة: ملف واحد فيه كل شي، احفظيه في «الملفات» أو الدرايف. ولو احتجتيه اضغطي «استعادة».</p>
+    <button class="btn" id="btnExp">صدّري نسخة احتياطية</button>
+    <button class="btn o" id="btnImp">استعادة من نسخة</button>
+    <input type="file" id="fimp" accept=".json,application/json" class="hide">
+  </div>
+  <button class="btn dgr" id="btnReset">امسحي كل البيانات وابدئي من جديد</button></div>`;
+}
+function photoKeys(st){ const k=[]; const ev=l=>(l||[]).forEach(e=>k.push(...(e.ph||[])));
+  [st.goals,st.elements,st.inits].forEach(l=>(l||[]).forEach(o=>ev(o.ev)));
+  Object.values(st.comps||{}).forEach(o=>ev(o.ev)); (st.programs||[]).forEach(p=>k.push(...(p.ph||[])));
+  return k; }
+async function exportData(){
+  const photos={}; for(const k of photoKeys(S)){ const d=await IDB.get(k); if(d) photos[k]=d; }
+  const state=Object.assign({},S); delete state.code; delete state.online;
+  const name='tawtheeq-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  const blob=new Blob([JSON.stringify({app:'tawtheeq',v:1,state,photos})],{type:'application/json'});
+  try{ const f=new File([blob],name,{type:'application/json'});
+    if(/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; }
+  }catch(e){ if(e&&e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast('تم تجهيز النسخة');
+}
+async function importData(file){
+  let j; try{ j=JSON.parse(await file.text()); }catch(e){ return toast('الملف ما هو نسخة صحيحة.',1); }
+  if(!j || j.app!=='tawtheeq' || !j.state || !j.state.profile || !Array.isArray(j.state.goals)) return toast('الملف ما هو نسخة توثيق.',1);
+  ask('تحل النسخة محل كل البيانات الموجودة الآن.',async()=>{
+    await IDB.clear();
+    for(const [k,d] of Object.entries(j.photos||{}))
+      if(/^p_[a-z0-9]+$/.test(k) && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+\/=]+$/.test(d)) await IDB.put(k,d);
+    S=Object.assign(blank(),j.state,{code:S.code,online:S.online}); save(); load(); go('home'); toast('تمت الاستعادة');
+  },'نعم، استعيدي');
+}
+function bindBackup(){
+  $('btnExp').onclick=exportData;
+  $('btnImp').onclick=()=>$('fimp').click();
+  $('fimp').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) importData(f); };
 }
 
 /* ============ التفاعل ============ */
@@ -516,12 +623,22 @@ function bind(){
   A.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.go, i=v.indexOf('/');
     i<0 ? go(v) : go(v.slice(0,i), v.slice(i+1)); });
-  A.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>printIt(b.dataset.print));
+  A.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>{ if(CUR.s==='prog') collectProg(); printIt(b.dataset.print); });
+  A.querySelectorAll('[data-svsug]').forEach(b=>b.onclick=()=>{
+    if(!API()) return toast('الاستبانات تحتاج ربطاً بملف الجداول.',1);
+    PRESV=linkOf(b.dataset.svsug).s;
+    CUR.s==='surveys' ? newSurvey((x=>{PRESV=null;return x})(PRESV)) : go('surveys'); });
+  A.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>delGoal(b.dataset.gdel));
+  A.querySelectorAll('[data-idel]').forEach(b=>b.onclick=()=>ask('تُحذف المبادرة وشواهدها.',()=>{
+    const i=S.inits.find(x=>x.id===b.dataset.idel); (i.ev||[]).forEach(e=>(e.ph||[]).forEach(p=>IDB.del(p)));
+    S.inits=S.inits.filter(x=>x!==i); save(); route(); toast('تم الحذف'); }));
+  if(CUR.s==='prog') bindProg();
+  if(CUR.s==='settings') bindBackup();
   const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
 
   // تفعيل
   on('btnAct',async()=>{ const v=validCode($('code').value);
-    if(!v){ return toast('الرمز غير صحيح. تأكدي منه أو اطلبي رمزاً من مشاعل.',1); }
+    if(!v){ return toast('الرمز غير صحيح. تأكدي منه.',1); }
     if(DEMO[v]){ S.code=v; seedDemo(DEMO[v]); save(); return go('home'); }
     if(!API()){ S.code=v; save(); return go('home'); }
     try{ const d=await run('activate',v,devId(),'','','');
@@ -532,31 +649,32 @@ function bind(){
     catch(e){ toast(e.message,1); } });
 
   // البيانات
-  A.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{ S.profile.cycle=b.dataset.cy; save(); route(); });
-  A.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{ setJob(b.dataset.job); route(); });
-  on('btnSave',()=>{ const p=S.profile;
+  const readProfile=()=>{ const p=S.profile; if(!$('p_name')) return;
     p.name=$('p_name').value.trim(); p.school=$('p_school').value.trim();
-    p.dept=$('p_dept').value.trim(); p.principal=$('p_prin').value.trim();
-    if(!p.name) return toast('اكتبي اسمك.',1); if(!p.job) return toast('اختاري وظيفتك.',1);
-    save(); go('home'); });
+    p.dept=$('p_dept').value.trim(); p.principal=$('p_prin').value.trim(); };
+  let JOB=S.profile.job;
+  A.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{ JOB=b.dataset.job;
+    A.querySelectorAll('[data-job]').forEach(x=>x.classList.toggle('on',x===b)); });
+  on('btnSave',()=>{ if(!$('p_name').value.trim()) return toast('اكتبي اسمك.',1);
+    if(!JOB) return toast('اختاري وظيفتك.',1);
+    readProfile(); if(JOB!==S.profile.job || !S.profile.kind) setJob(JOB); save(); go('home'); });
 
   // الأهداف
   A.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
     const [si,ti,gi]=b.dataset.add.split('|').map(Number);
     const g=D.sections[si].tasks[ti].g[gi];
-    const id=uid(); S.goals.push({id,text:g[0],criterion:g[1],rate:'',target:'',weight:'',done:'',value:'',ev:[]});
+    const id=uid(); S.goals.push({id,text:g[0],task:D.sections[si].tasks[ti].n,criterion:g[1],rate:'',target:'',weight:'',done:'',ev:[]});
     save(); go('goal/'+id); });
-  on('btnFree',()=>{ const id=uid(); S.goals.push({id,text:'',criterion:'تقرير',rate:'',target:'',weight:'',done:'',value:'',ev:[]});
+  on('btnFree',()=>{ const id=uid(); S.goals.push({id,text:'',criterion:'تقرير',rate:'',target:'',weight:'',done:'',ev:[]});
     save(); go('goal/'+id); });
   on('btnGSave',()=>{ const g=S.goals.find(x=>x.id===CUR.p);
     g.text=$('g_text').value.trim(); g.criterion=$('g_crit').value; g.rate=$('g_rate').value;
-    g.target=$('g_target').value.trim(); g.done=$('g_done').value.trim(); g.value=$('g_value').value.trim();
+    g.target=$('g_target').value.trim(); g.done=$('g_done').value.trim();
+    if(!g.text) return toast('اكتبي صيغة الهدف.',1);
     const w=+$('g_weight').value||0;
     if(w && (w<10||w>40)) return toast('وزن الهدف لازم بين 10٪ و40٪.',1);
     g.weight=w||''; save(); toast('تم الحفظ'); go('goals'); });
-  on('btnGDel',()=>ask('يُحذف الهدف وكل شواهده وصوره.',()=>{
-    const g=S.goals.find(x=>x.id===CUR.p); (g.ev||[]).forEach(e=>(e.ph||[]).forEach(p=>IDB.del(p)));
-    S.goals=S.goals.filter(x=>x.id!==CUR.p); save(); go('goals'); toast('تم حذف الهدف'); }));
+  on('btnGDel',()=>delGoal(CUR.p));
 
   // العناصر
   on('btnAddEl',()=>{ const k=uid(); S.elements.push({k,n:'',w:'',ev:[],sug:[]}); save(); go('el/'+k); });
@@ -567,7 +685,9 @@ function bind(){
     S.elements=S.elements.filter(x=>x.k!==CUR.p); save(); go('goals'); toast('تم الحذف'); }));
 
   // الجدارات
-  A.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{ S.comps[CUR.p].level=+b.dataset.lv; save(); route(); });
+  A.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{ const n=+b.dataset.lv; compState(CUR.p).level=n; save();
+    A.querySelectorAll('[data-lv]').forEach(x=>x.classList.toggle('on',x===b));
+    $('lvTxt').textContent=D.comps.find(c=>c.k===CUR.p).L[n-1]; });
   on('btnCSave',()=>{ const st=S.comps[CUR.p];
     st.situation=$('c_sit').value.trim(); st.action=$('c_act').value.trim(); st.result=$('c_res').value.trim();
     save(); toast('تم الحفظ'); go('comps'); });
@@ -575,27 +695,22 @@ function bind(){
   // اقتراح عنوان شاهد
   A.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{
     sessionStorage.setItem('tw_sug', b.dataset.sug);
-    go('addev/'+(CUR.s==='comp'?'c~':'e~')+CUR.p); });
+    go('addev/'+(CUR.s==='cevo'?'c~':'e~')+CUR.p); });
 
   // المبادرات
   A.querySelectorAll('[data-initadd]').forEach(b=>b.onclick=()=>{
-    const x=D.initiatives.find(i=>i.t===b.dataset.initadd);
-    S.inits.push({id:uid(),t:x.t,d:x.d,on:true,ev:[]}); save(); route(); });
+    const x=initByTitle(b.dataset.initadd); if(!x || hasInit(x.t)) return;
+    S.inits.push({id:uid(),t:x.t,d:x.d,on:true,ev:[]}); save(); route(); toast('أضيفت لمبادراتك'); });
   on('btnInitNew',()=>askText('اسم المبادرة','',t=>{
     S.inits.push({id:uid(),t,d:'',on:true,ev:[]}); save(); route(); }));
 
   // تقارير البرامج
   on('btnProgNew',()=>{ const id=uid();
-    S.programs.push({id,f0:'',aud:'',count:'',date:today(),place:'',what:'',pre:'',post:''});
+    S.programs.push({id,f0:'',aud:'',count:'',date:today(),dur:'',place:'',what:'',pre:'',post:'',ph:[]});
     save(); go('prog/'+id); });
-  on('btnPSave',()=>{ const p=S.programs.find(x=>x.id===CUR.p);
-    ['f0'].forEach(()=>p.f0=$('pf0').value.trim());
-    p.aud=$('p_aud').value.trim(); p.count=$('p_count').value.trim(); p.date=$('p_date').value.trim();
-    p.place=$('p_place').value.trim(); p.what=$('p_what').value.trim();
-    p.pre=$('p_pre').value.trim(); p.post=$('p_post').value.trim();
-    D.reportElements.forEach((t,i)=>{ const el=$('pe'+i); if(el) p['e'+i]=el.value.trim(); });
-    save(); toast('تم الحفظ'); });
+  on('btnPSave',()=>{ collectProg(); toast('تم الحفظ'); });
   on('btnPDel',()=>ask('يُحذف تقرير البرنامج.',()=>{
+    const p=S.programs.find(x=>x.id===CUR.p); (p.ph||[]).forEach(k=>IDB.del(k));
     S.programs=S.programs.filter(x=>x.id!==CUR.p); save(); go('progs'); toast('تم الحذف'); }));
 
   // الاستبانات
@@ -610,8 +725,13 @@ function bind(){
     IDB.clear(); localStorage.removeItem('tw_state'); S=blank(); location.hash=''; load(); route(); },'نعم، امسحي الكل'));
 }
 
+function delGoal(id){ ask('يُحذف الهدف وكل شواهده وصوره.',()=>{
+  const g=S.goals.find(x=>x.id===id); if(!g) return;
+  (g.ev||[]).forEach(e=>(e.ph||[]).forEach(p=>IDB.del(p)));
+  S.goals=S.goals.filter(x=>x!==g); save(); CUR.s==='goals'?route():go('goals'); toast('تم حذف الهدف'); }); }
+
 function setJob(id){ const j=D.jobs.find(x=>x.id===id); if(!j) return;
-  S.profile.job=id; S.profile.kind=j.kind;
+  S.profile.job=id; S.profile.kind=j.kind; S.profile.cycle=cycleOf(j.kind);
   if(j.kind==='teacher' && (!S.elements.length || S.elements[0].fixed!==true))
     S.elements = D.teacherElements.map(e=>({k:e.k,n:e.n,w:e.w,sug:e.ev,ev:[],fixed:true}));
   if(j.kind==='custom' && S.elements.some(e=>e.fixed)) S.elements=[];
@@ -629,8 +749,8 @@ function bindAdd(){
   $('btnFile').onclick=()=>ffile.click();
   const take = async files => { for(const f of files){ if(PEND.length>=12){toast('12 صورة بالكثير للشاهد الواحد. الباقي ضعيه برابط درايف.',1);break}
       try{ PEND.push(await shrink(f)); }catch(e){ toast('ما قدر يقرأ هذي الصورة.',1); } } showThumbs(); };
-  fcam.onchange=e=>{ take(e.target.files); fcam.value=''; };
-  ffile.onchange=e=>{ take(e.target.files); ffile.value=''; };
+  fcam.onchange=e=>{ take([...e.target.files]); fcam.value=''; };
+  ffile.onchange=e=>{ take([...e.target.files]); ffile.value=''; };
   const btn=$('btnEvSave');
   btn.onclick=async()=>{
    if(btn.dataset.busy) return; 
@@ -642,8 +762,7 @@ function bindAdd(){
     btn.dataset.busy='1'; btn.textContent='يحفظ…';
     const ids=[]; for(const d of PEND){ const k='p_'+uid(); await IDB.put(k,d); ids.push(k); }
     o.ev = o.ev||[];
-    o.ev.push({ id:uid(), title:t, date:$('v_date').value.trim(), note:$('v_note').value.trim(),
-      layout:+$('v_layout').value, kind:ids.length?'photo':'link', ph:ids, url });
+    o.ev.push({ id:uid(), title:t, date:$('v_date').value.trim(), kind:ids.length?'photo':'link', ph:ids, url });
     save(); toast('تم حفظ الشاهد'); go(backOf(CUR.p));
    }catch(e){ btn.textContent='حفظ الشاهد'; delete btn.dataset.busy;
      toast('ما قدر يحفظ الشاهد: '+((e&&e.name)||e),1); }
@@ -675,7 +794,8 @@ async function bindView(){
 /* ---- الاستبانات ---- */
 async function bindSurveys(){
   if(!API()) return;
-  const nw=$('btnSvNew'); if(nw) nw.onclick=newSurvey;
+  const nw=$('btnSvNew'); if(nw) nw.onclick=()=>newSurvey();
+  if(PRESV){ const x=PRESV; PRESV=null; newSurvey(x); }
   const box=$('svList'); if(!box) return;
   try{
     const list = await run('mySurveys', S.code);
@@ -687,16 +807,17 @@ async function bindSurveys(){
     box.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>go('survey',b.dataset.sv));
   }catch(e){ box.innerHTML=`<div class="note"><b>ما قدر يوصل للجداول</b>${esc(e.message)}</div>`; }
 }
-function newSurvey(){
-  sheet(`<label>السؤال</label><input id="svQ" placeholder="مثال: تعرفين مكان أقرب طفاية حريق؟">
+let PRESV=null, LASTSV=null;
+function newSurvey(pre){
+  pre = pre && pre.q ? pre : null;
+  sheet(`<label>السؤال</label><input id="svQ" placeholder="مثال: تعرفين مكان أقرب طفاية حريق؟" value="${esc(pre?pre.q:'')}">
     <label>الخيارات</label>
     <div class="chips" id="svOpts">
-      <button class="chip on" data-o="نعم|لا">نعم / لا</button>
-      <button class="chip" data-o="نعم|إلى حد ما|لا">ثلاثة خيارات</button>
-      <button class="chip" data-o="ممتاز|جيد جداً|جيد|ضعيف">تقدير</button>
+      ${[['نعم|لا','نعم / لا'],['نعم|إلى حد ما|لا','ثلاثة خيارات'],['دائماً|أحياناً|لا','دائماً / أحياناً / لا'],['ممتاز|جيد جداً|جيد|ضعيف','تقدير']]
+        .map(([v,n])=>`<button class="chip ${v===(pre?pre.o:'نعم|لا')?'on':''}" data-o="${v}">${n}</button>`).join('')}
     </div>
     <button class="btn" id="svOk">أنشئي الاستبانة</button><button class="btn g" id="sNo">رجوع</button>`);
-  let opts='نعم|لا';
+  let opts=pre?pre.o:'نعم|لا';
   const o=$('svOpts');
   o.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
     o.querySelectorAll('[data-o]').forEach(x=>x.classList.remove('on'));
@@ -715,21 +836,23 @@ async function bindSurvey(){
   try{
     const r = await run('results', S.code, CUR.p);
     const link = svLink(r.id);
-    const top = Math.max(1, Math.max(...r.options.map(o=>r.counts[o]||0)));
+    const tot = Math.max(1, r.total||0);
     box.innerHTML = `
       <div class="card"><b>${esc(r.question)}</b>
         <p class="mut sm" style="margin:6px 0 0">${r.total} ردّاً</p></div>
       <div class="card">${r.options.map(o=>`
         <div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:15px">
           <span>${esc(o)}</span><b>${r.counts[o]||0}${r.total?' · '+Math.round((r.counts[o]||0)/r.total*100)+'٪':''}</b></div>
-          <div class="pg"><i style="width:${Math.round((r.counts[o]||0)/top*100)}%"></i></div></div>`).join('')}
+          <div class="pg"><i style="width:${Math.round((r.counts[o]||0)/tot*100)}%"></i></div></div>`).join('')}
       </div>
       <div class="card"><label>رابط الاستبانة</label>
         <input id="svUrl" value="${esc(link)}" dir="ltr" readonly>
         <div class="bar"><button class="btn sm" id="svCopy">نسخ الرابط</button>
         <button class="btn o sm" id="svWa">إرسال واتساب</button></div>
         <p class="mut sm" style="margin:0">افتحيه على جهاز الطالبات، أو اعرضيه على الشاشة، أو أرسليه لمجموعة الفصل.</p></div>
-      <div class="note">خذي لقطة شاشة لهذه النتيجة وأرفقيها شاهداً للرقم في تقريرك.</div>`;
+      <div class="note">احفظي الملف PDF على جهازك، الردود تنحذف بعد شهر.</div>
+      <button class="btn" id="svPdf">حفظ النتيجة PDF</button>`;
+    LASTSV=r; $('svPdf').onclick=()=>printIt('survey');
     $('svCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(link); toast('تم النسخ'); }
       catch(e){ $('svUrl').select(); toast('حدّديه وانسخيه',1); } };
     $('svWa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(r.question+'\n'+link),'_blank');
@@ -739,22 +862,23 @@ async function bindSurvey(){
 /* ============ التقارير ============ */
 const LOGO = 'moe-logo.svg';
 function today(){ const d=new Date(); return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear(); }
-function rhd(){ const p=S.profile; return `<div class="rhd"><img src="${LOGO}" alt="شعار وزارة التعليم">
-  <div class="l">المملكة العربية السعودية<br>وزارة التعليم<br>${esc(p.dept)}<br>${esc(p.school)}</div></div>`; }
+function rhd(){ const p=S.profile; return `<div class="rhd"><div class="l">المملكة العربية السعودية<br>وزارة التعليم<br>${esc(p.dept)}<br>${esc(p.school)}</div>
+  <img src="${LOGO}" alt="شعار وزارة التعليم"></div>`; }
 function sig(){ const p=S.profile; return `<div class="sig">
-  <div>${esc(p.name)}<i>الموظفة</i></div><div>${esc(p.principal||'مديرة المدرسة')}<i>مديرة المدرسة · التوقيع والختم</i></div></div>`; }
+  <div><b>الموظفة</b>${esc(p.name)}<i>التوقيع</i></div><div><b>مديرة المدرسة</b>${esc(p.principal||' ')}<i>التوقيع والختم</i></div></div>`; }
+const page = body => `<div class="pp">${rhd()}${body}</div>`;
+const sec = t => `<h2>${esc(t)}</h2>`;
+const figs = ph => `<div class="ig n${ph.length===1?1:ph.length===2?2:4}">${ph.map(d=>d.startsWith('data:application/pdf')
+  ? `<div class="pdfx">ملف PDF مرفق</div>` : `<figure><img src="${d}"></figure>`).join('')}</div>`;
+async function loadPh(keys){ const ph=[]; for(const k of (keys||[])){ const d=await IDB.get(k); if(d) ph.push(d); } return ph; }
 
 async function imgs(ev){
   let h='';
   for(const e of (ev||[])){
-    h += `<p style="margin:10px 0 2px"><b>${esc(e.title)}</b> <span class="mut" style="font-size:13px">${esc(e.date||'')}</span></p>`;
-    if(e.note) h += `<p style="font-size:14px;margin:0 0 4px">${esc(e.note)}</p>`;
+    h += `<div class="evi"><div class="evh"><b>${esc(e.title)}</b><span>${esc(e.date||'')}</span></div>`;
     if(e.url) h += `<p class="lnk">${esc(e.url)}</p>`;
-    const ph=[]; for(const k of (e.ph||[])){ const d=await IDB.get(k); if(d) ph.push(d); }
-    if(ph.length){ const n=e.layout===1?1:(e.layout===4?4:2);
-      h += `<div class="ig n${n}">${ph.map(d=>d.startsWith('data:application/pdf')
-        ? `<div style="padding:16px;border:1px solid #9AAEA7;border-radius:5px;font-size:14px">ملف PDF مرفق</div>`
-        : `<img src="${d}">`).join('')}</div>`; }
+    const ph=await loadPh(e.ph); if(ph.length) h += figs(ph);
+    h += '</div>';
   }
   return h || '<p class="mut">لا توجد شواهد.</p>';
 }
@@ -764,6 +888,7 @@ async function printIt(what){
   r.style.display='block';
   let html='';
   if(what==='final') html = await repFinal();
+  else if(what==='survey') html = repSurvey();
   else if(what.startsWith('goal:')) html = await repGoal(what.slice(5));
   else if(what.startsWith('prog:')) html = await repProg(what.slice(5));
   r.innerHTML = `<div class="hd"><button class="bk" id="rClose">›</button><h1>معاينة<span class="sub">اضغطي طباعة ثم «حفظ كـ PDF»</span></h1>
@@ -775,80 +900,83 @@ async function printIt(what){
   $('rPrint').onclick=()=>window.print();
 }
 
+const goalTable = g => `<table class="kv"><tr><th>معيار القياس</th><td>${esc(g.criterion)}</td><th>المعدل الزمني</th><td>${esc(g.rate||'—')}</td></tr>
+  <tr><th>الوزن</th><td>${esc(g.weight||0)}٪</td><th>الناتج المستهدف</th><td>${esc(g.target||'—')}</td></tr>
+  <tr><th>المنجز</th><td>${esc(g.done||'—')}</td><th>نسبة الإنجاز</th><td>${+g.target?pct(+g.done||0,+g.target)+'٪':'—'}</td></tr></table>`;
+
 async function repFinal(){
   const p=S.profile, k=kind(), list=items();
-  let h = `<div class="pp">${rhd()}<h1>${k==='admin'?'ملف الأهداف والجدارات وتوثيقها':'ملف شواهد الأداء الوظيفي'}</h1>
-    <p style="text-align:center;font-size:17px">${esc(p.name)}<br>${esc(p.school)} · دورة الأداء ${CY()}</p>
-    <table style="margin-top:20px"><tr><th>الاسم</th><td>${esc(p.name)}</td></tr>
-    <tr><th>المدرسة</th><td>${esc(p.school)}</td></tr><tr><th>إدارة التعليم</th><td>${esc(p.dept)}</td></tr>
+  const title = k==='admin'?'ملف الأهداف والجدارات وتوثيقها':'ملف شواهد الأداء الوظيفي';
+  let h = `<div class="pp cover">${rhd()}
+    <div class="ct"><div class="ctt">${title}</div><div class="cts">دورة الأداء ${CY()}</div></div>
+    <table class="kv"><tr><th>الاسم</th><td>${esc(p.name)}</td></tr>
     <tr><th>الوظيفة</th><td>${esc((D.jobs.find(j=>j.id===p.job)||{}).name||'')}</td></tr>
-    <tr><th>دورة الأداء</th><td>${CY()}</td></tr><tr><th>تاريخ الإعداد</th><td>${today()}</td></tr></table>${sig()}</div>`;
+    <tr><th>المدرسة</th><td>${esc(p.school)}</td></tr><tr><th>إدارة التعليم</th><td>${esc(p.dept)}</td></tr>
+    <tr><th>تاريخ الإعداد</th><td>${today()}</td></tr></table>${sig()}</div>`;
 
-  // ملخص
-  h += `<div class="pp"><h2>${k==='admin'?'ملخص الأهداف':'ملخص العناصر'}</h2><table class="sum">
-    <tr><th>#</th><th>${k==='admin'?'الهدف':'العنصر'}</th>${k==='admin'?'<th>المعيار</th><th>المستهدف</th><th>المنجز</th>':''}
-    <th>الوزن</th><th>شواهد</th></tr>
+  h += page(`${sec(k==='admin'?'ملخص الأهداف':'ملخص العناصر')}<table class="sum">
+    <tr><th>م</th><th>${k==='admin'?'الهدف':'العنصر'}</th>${k==='admin'?'<th>المعيار</th><th>المستهدف</th><th>المنجز</th>':''}
+    <th>الوزن</th><th>الشواهد</th></tr>
     ${list.map((g,i)=>`<tr><td>${i+1}</td><td>${esc(g.text||g.n)}</td>
       ${k==='admin'?`<td>${esc(g.criterion)}</td><td>${esc(g.target||'—')}</td><td>${esc(g.done||'—')}</td>`:''}
-      <td>${esc(g.weight||g.w)}٪</td><td>${evCount(g.ev)}</td></tr>`).join('')}
+      <td>${esc(g.weight||g.w||0)}٪</td><td>${evCount(g.ev)}</td></tr>`).join('')}
     <tr><th colspan="${k==='admin'?5:2}">المجموع</th><th>${k==='admin'?goalsWeight():list.reduce((a,e)=>a+(+e.w||0),0)}٪</th>
       <th>${list.reduce((a,g)=>a+evCount(g.ev),0)}</th></tr></table>
-    ${k==='admin'?`<h2 style="margin-top:16px">الجدارات</h2><table><tr><th>الجدارة</th><th>الوزن</th><th>المستوى</th><th>الشواهد</th></tr>
-      ${D.comps.map(c=>{const st=S.comps[c.k]||{};return `<tr><td>${esc(c.n)}</td><td>${c.w}٪</td><td>${st.level||'—'}</td><td>${evCount(st.ev)}</td></tr>`}).join('')}</table>`:''}</div>`;
+    ${k==='admin'?`${sec('ملخص الجدارات')}<table class="ctr"><tr><th>الجدارة</th><th>الوزن</th><th>المستوى</th><th>الشواهد</th></tr>
+      ${D.comps.map(c=>{const st=S.comps[c.k]||{};return `<tr><td>${esc(c.n)}</td><td>${c.w}٪</td><td>${st.level||'—'}</td><td>${evCount(st.ev)}</td></tr>`}).join('')}</table>`:''}`);
 
-  // صفحة لكل هدف/عنصر
   for(let i=0;i<list.length;i++){ const g=list[i];
-    h += `<div class="pp">${rhd()}<h2>${k==='admin'?'الهدف':'العنصر'} ${i+1}: ${esc(g.text||g.n)}</h2>
-      <table>${k==='admin'?`<tr><th>معيار القياس</th><td>${esc(g.criterion)}</td><th>المعدل</th><td>${esc(g.rate||'—')}</td></tr>
-        <tr><th>الوزن</th><td>${esc(g.weight||0)}٪</td><th>المستهدف</th><td>${esc(g.target||'—')}</td></tr>
-        <tr><th>المنجز</th><td>${esc(g.done||'—')}</td><th>نسبة الإنجاز</th><td>${g.target?pct(+g.done||0,+g.target||0)+'٪':'—'}</td></tr>`
-        :`<tr><th>الوزن</th><td>${esc(g.w)}٪</td><th>عدد الشواهد</th><td>${evCount(g.ev)}</td></tr>`}</table>
-      ${g.value?`<h2>أبرز الأرقام والقيمة المضافة</h2><p>${esc(g.value)}</p>`:''}
-      <h2>الشواهد</h2>${await imgs(g.ev)}</div>`; }
+    h += page(`${sec((k==='admin'?'الهدف':'العنصر')+' '+(i+1))}<p class="lead">${esc(g.text||g.n)}</p>
+      ${k==='admin'?goalTable(g):`<table class="kv"><tr><th>الوزن</th><td>${esc(g.w)}٪</td><th>عدد الشواهد</th><td>${evCount(g.ev)}</td></tr></table>`}
+      ${sec('الشواهد')}${await imgs(g.ev)}`); }
 
-  // الجدارات
   if(k==='admin') for(const c of D.comps){ const st=S.comps[c.k]||{};
-    h += `<div class="pp">${rhd()}<h2>جدارة ${esc(c.n)} · ${c.w}٪</h2>
-      <p style="font-size:14px">${esc(c.d)}</p>
-      <table><tr><th>المستوى</th><td>${st.level||'—'}</td></tr>
+    h += page(`${sec('جدارة '+c.n+' · '+c.w+'٪')}<p>${esc(c.d)}</p>
+      <table class="kv"><tr><th>المستوى</th><td>${st.level||'—'}</td></tr>
       <tr><th>وصف المستوى</th><td>${esc(c.L[(st.level||4)-1])}</td></tr>
       <tr><th>الموقف</th><td>${esc(st.situation||'—')}</td></tr>
       <tr><th>ما قمتُ به</th><td>${esc(st.action||'—')}</td></tr>
       <tr><th>النتيجة</th><td>${esc(st.result||'—')}</td></tr></table>
-      <h2>الشواهد</h2>${await imgs(st.ev)}</div>`; }
+      ${sec('الشواهد')}${await imgs(st.ev)}`); }
 
-  // المبادرات
-  if(S.inits.length){ h += `<div class="pp">${rhd()}<h2>المبادرات والمهام الإضافية</h2>`;
-    for(const i of S.inits){ h += `<h2 style="background:none;padding:0;font-size:17px">${esc(i.t)}</h2>
-      ${i.d?`<p style="font-size:14px">${esc(i.d)}</p>`:''}${await imgs(i.ev)}`; }
-    h += sig()+`</div>`; }
+  if(S.inits.length){ let b=sec('المبادرات والمهام الإضافية');
+    for(const i of S.inits) b += `<h3>${esc(i.t)}</h3>${i.d?`<p>${esc(i.d)}</p>`:''}${await imgs(i.ev)}`;
+    h += page(b+sig()); }
   else h = h.replace(/<\/div>$/,'')+sig()+'</div>';
   return h;
 }
 
 async function repGoal(id){
   const g=S.goals.find(x=>x.id===id); if(!g) return 'لا يوجد';
-  return `<div class="pp">${rhd()}<h1>تقرير هدف</h1>
-    <h2>${esc(g.text)}</h2>
-    <table><tr><th>معيار القياس</th><td>${esc(g.criterion)}</td><th>المعدل</th><td>${esc(g.rate||'—')}</td></tr>
-    <tr><th>الوزن</th><td>${esc(g.weight||0)}٪</td><th>المستهدف</th><td>${esc(g.target||'—')}</td></tr>
-    <tr><th>المنجز</th><td>${esc(g.done||'—')}</td><th>نسبة الإنجاز</th><td>${g.target?pct(+g.done||0,+g.target||0)+'٪':'—'}</td></tr></table>
-    ${g.value?`<h2>أبرز الأرقام والقيمة المضافة</h2><p>${esc(g.value)}</p>`:''}
-    <h2>الشواهد</h2>${await imgs(g.ev)}${sig()}</div>`;
+  return page(`<h1>تقرير هدف</h1><p class="lead">${esc(g.text)}</p>${goalTable(g)}
+    ${sec('الشواهد')}${await imgs(g.ev)}${sig()}`);
 }
 
 async function repProg(id){
   const p=S.programs.find(x=>x.id===id); if(!p) return 'لا يوجد';
-  const diff=(+p.post||0)-(+p.pre||0);
-  let h = `<div class="pp">${rhd()}<h1>تقرير برنامج</h1><h2>${esc(p.f0||'بدون عنوان')}</h2>
-    <table><tr><th>الفئة المستهدفة</th><td>${esc(p.aud||'—')}</td><th>عدد المستفيدات</th><td>${esc(p.count||'—')}</td></tr>
-    <tr><th>التاريخ</th><td>${esc(p.date||'—')}</td><th>المكان</th><td>${esc(p.place||'—')}</td></tr></table>
-    <h2>قياس الأثر</h2><table><tr><th>المقياس</th><td colspan="3">${esc(p.what||'—')}</td></tr>
-    <tr><th>قبل</th><td>${esc(p.pre||'—')}٪</td><th>بعد</th><td>${esc(p.post||'—')}٪</td></tr>
-    <tr><th>الفرق</th><td colspan="3">${diff>0?'+':''}${diff} نقطة مئوية</td></tr></table>`;
-  D.reportElements.forEach((t,i)=>{ if(i===0||(i>=4&&i<=5)) return; const v=p['e'+i];
-    if(v) h += `<h2>${esc(t)}</h2><p>${esc(v).replace(/\n/g,'<br>')}</p>`; });
-  return h + sig() + '</div>';
+  const diff=(+p.post||0)-(+p.pre||0), R=D.reportElements, ph=await loadPh(p.ph);
+  const txt = i => p['e'+i] ? `${sec(R[i])}<p>${esc(p['e'+i]).replace(/\n/g,'<br>')}</p>` : '';
+  const pc = v => v!=='' && v!=null ? esc(v)+'٪' : '—';
+  let h = `<h1>تقرير برنامج</h1><p class="lead c">${esc(p.f0||'بدون عنوان')}</p>
+    <table class="kv"><tr><th>الفئة المستهدفة</th><td>${esc(p.aud||'—')}</td><th>عدد المستفيدات</th><td>${esc(p.count||'—')}</td></tr>
+    <tr><th>التاريخ</th><td>${esc(p.date||'—')}</td><th>المدة</th><td>${esc(p.dur||'—')}</td></tr>
+    <tr><th>المكان</th><td colspan="3">${esc(p.place||'—')}</td></tr></table>
+    ${[1,2,3,6,7,8].map(txt).join('')}
+    ${ph.length||p.e9?sec(R[9])+(p.e9?`<p>${esc(p.e9).replace(/\n/g,'<br>')}</p>`:'')+(ph.length?figs(ph):''):''}
+    ${txt(10)}
+    ${sec('قياس الأثر')}<table class="ctr"><tr><th>المقياس</th><th>قبل</th><th>بعد</th><th>الفرق</th></tr>
+    <tr><td>${esc(p.what||'—')}</td><td>${pc(p.pre)}</td><td>${pc(p.post)}</td><td>${p.pre&&p.post?(diff>0?'+':'')+diff+' نقطة':'—'}</td></tr></table>
+    ${[11,12,13,14,15].map(txt).join('')}`;
+  return page(h + sig());
+}
+
+function repSurvey(){
+  const r=LASTSV; if(!r) return 'لا يوجد';
+  return page(`<h1>نتيجة استبانة</h1><p class="lead c">${esc(r.question)}</p>
+    <table class="ctr"><tr><th>الإجابة</th><th>العدد</th><th>النسبة</th></tr>
+    ${r.options.map(o=>`<tr><td>${esc(o)}</td><td>${r.counts[o]||0}</td><td>${r.total?Math.round((r.counts[o]||0)/r.total*100):0}٪</td></tr>`).join('')}
+    <tr><th>المجموع</th><th>${r.total}</th><th></th></tr></table>
+    <p>تاريخ الاستخراج: ${today()}</p>${sig()}`);
 }
 
 /* ============ بيانات تجريبية ============ */
@@ -856,21 +984,21 @@ function seedDemo(k){
   const p=S.profile;
   p.school='الابتدائية السادسة عشر'; p.dept='إدارة تعليم منطقة حائل'; p.principal='البندري السبهان';
   if(k==='admin'){
-    p.name='مشاعل اللحيدان'; p.cycle='g'; setJob('admin');
+    p.name='مشاعل اللحيدان'; setJob('admin');
     S.goals=[
-      {id:uid(),text:'إعداد بيان شهري للخدمات المقدمة في نظام فارس (اعتماد الإجازات والخدمات الأخرى)',criterion:'بيان',rate:'شهري',target:'9',weight:20,done:'7',value:'',ev:[]},
-      {id:uid(),text:'إعداد بيان شهري بمهام منصة مدرستي المنفذة',criterion:'بيان',rate:'شهري',target:'9',weight:25,done:'8',value:'',ev:[]},
-      {id:uid(),text:'إعداد بيان فصلي للمهام المنفذة لسجل الوارد والبريد الإلكتروني',criterion:'بيان',rate:'فصلي',target:'2',weight:20,done:'1',value:'',ev:[]},
-      {id:uid(),text:'إعداد بيان فصلي عن المشاركة بتنفيذ أعمال الإشراف اليومي',criterion:'بيان',rate:'فصلي',target:'2',weight:10,done:'1',value:'',ev:[]},
-      {id:uid(),text:'إعداد تقرير سنوي يوضح منجزات إدارة المدرسة',criterion:'تقرير',rate:'سنوي',target:'1',weight:10,done:'0',value:'',ev:[]},
-      {id:uid(),text:'إعداد بيان سنوي بتصدير الخطابات والاستمارات والروابط الإلكترونية',criterion:'بيان',rate:'سنوي',target:'1',weight:15,done:'1',value:'',ev:[]}
+      {id:uid(),text:'إعداد بيان شهري للخدمات المقدمة في نظام فارس (اعتماد الإجازات والخدمات الأخرى)',criterion:'بيان',rate:'شهري',target:'9',weight:20,done:'7',ev:[]},
+      {id:uid(),text:'إعداد بيان شهري بمهام منصة مدرستي المنفذة',criterion:'بيان',rate:'شهري',target:'9',weight:25,done:'8',ev:[]},
+      {id:uid(),text:'إعداد بيان فصلي للمهام المنفذة لسجل الوارد والبريد الإلكتروني',criterion:'بيان',rate:'فصلي',target:'2',weight:20,done:'1',ev:[]},
+      {id:uid(),text:'إعداد بيان فصلي عن المشاركة بتنفيذ أعمال الإشراف اليومي',criterion:'بيان',rate:'فصلي',target:'2',weight:10,done:'1',ev:[]},
+      {id:uid(),text:'إعداد تقرير سنوي يوضح منجزات إدارة المدرسة',criterion:'تقرير',rate:'سنوي',target:'1',weight:10,done:'0',ev:[]},
+      {id:uid(),text:'إعداد بيان سنوي بتصدير الخطابات والاستمارات والروابط الإلكترونية',criterion:'بيان',rate:'سنوي',target:'1',weight:15,done:'1',ev:[]}
     ];
     S.comps.resp={level:4,situation:'تعميم عاجل باعتماد إجازات المنسوبات قبل إقفال الشهر بيومين.',
       action:'راجعتُ الطلبات واحدة واحدة وتواصلتُ مع المتأخرات واعتمدتُها قبل الإقفال.',
       result:'اعتُمدت الطلبات كلها في وقتها ولم تتأخر أي موظفة.',ev:[]};
-    S.inits=[{id:uid(),t:'لوحة المنضبطات',d:D.initiatives[0].d,on:true,ev:[]}];
+    S.inits=[{id:uid(),t:'لوحة المنضبطات',d:D.links['الانضباط والسلوك الإيجابي'].i.d,on:true,ev:[]}];
   } else {
-    p.name='معلمة تجريبية'; p.cycle='h'; setJob('teacher');
+    p.name='اسم المعلمة'; setJob('teacher');
   }
 }
 
