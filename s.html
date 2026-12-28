@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>استبانة · توثيق</title>
+<meta name="theme-color" content="#1F5C4A">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <div class="hd" style="display:block;text-align:center;padding-top:calc(26px + env(safe-area-inset-top));padding-bottom:20px">
+    <img src="mark.svg" alt="" style="width:56px;height:56px;border-radius:14px;display:block;margin:0 auto 8px">
+    <div style="font-size:22px;font-weight:700">استبانة</div>
+  </div>
+  <div class="wrap" id="box"><div class="card mut">يحمّل…</div></div>
+</div>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const API=()=>(window.API_URL||'').indexOf('https://')===0?window.API_URL:'';
+async function run(fn,...a){
+  if(!API()) throw new Error('الاستبانة غير متاحة الآن.');
+  let r; try{ r=await fetch(API(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({fn:fn,args:a})}); }
+  catch(e){ throw new Error('ما فيه اتصال بالإنترنت.'); }
+  let j; try{ j=await r.json(); }catch(e){ throw new Error('صار خطأ في الاتصال.'); }
+  if(!j.ok) throw new Error(j.error||'صار خطأ');
+  return j.data;
+}
+const id=(new URLSearchParams(location.search).get('id')||'').toUpperCase();
+const KEY='tw_ans_'+id;
+function done(msg){ $('box').innerHTML=`<div class="card" style="text-align:center;padding:30px 16px">
+  <div style="font-size:42px;color:#1F5C4A;line-height:1">✓</div>
+  <b style="display:block;margin-top:8px;font-size:19px">${esc(msg)}</b>
+  <p class="mut sm" style="margin-top:6px">تقدرين تسكّرين الصفحة.</p></div>`; }
+(async()=>{
+  if(!id){ $('box').innerHTML='<div class="note">الرابط ناقص.</div>'; return; }
+  if(localStorage.getItem(KEY)){ return done('سجّلنا إجابتك من قبل'); }
+  try{
+    const s=await run('survey',id);
+    $('box').innerHTML=`<div class="card"><b style="font-size:19px">${esc(s.question)}</b></div>
+      <div id="opts">${s.options.map((o,i)=>`<button class="btn o" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    $('opts').querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{
+      $('opts').querySelectorAll('button').forEach(x=>x.disabled=true);
+      b.textContent='يرسل…';
+      try{ await run('answer',id,b.dataset.v);
+        try{localStorage.setItem(KEY,'1')}catch(e){}
+        done('شكراً، وصلت إجابتك'); }
+      catch(e){ $('opts').querySelectorAll('button').forEach(x=>x.disabled=false);
+        b.textContent=b.dataset.v;
+        $('box').insertAdjacentHTML('beforeend',`<div class="note">${esc(e.message)}</div>`); }
+    });
+  }catch(e){ $('box').innerHTML=`<div class="note"><b>ما قدرنا نفتح الاستبانة</b>${esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>
